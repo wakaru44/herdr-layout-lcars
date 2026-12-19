@@ -37,6 +37,8 @@ JetBrains Mono (the terminal font the layout asks for) is not bundled; install i
 
 ## Icons
 
+- `mods/lcars-backgrounds/background.svg` is the Lucide "image" icon (ISC, notice below). `mods/lcars-bar/{ship,board,terminals,term}.svg`
+  are drawn for this project in the same 24 px, 2 px-stroke style.
 - `mods/lcars-frame/icons/{codex,antigravity,kiro}.svg` are glyph-only copies of the agent icons Herdr ships (from LobeHub icons, MIT,
   and the agents' own marks). Trademark rights belong to their owners and are not granted by this repository.
 - The other `.svg` files in the mods (chevrons, close, gear, split, zoom, pencil, arrow, file, folder, filter, sort and window buttons)

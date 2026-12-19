@@ -22,7 +22,8 @@ Where the values live (there is no shared token module yet, see Backlog):
 |---|---|
 | Window theme colours, 16 ANSI slots, pane frame, layout tree and sizes | `layouts/lcars-bridge.json` |
 | Elbows, sidebar, status arm, wordmark (palette `C`, `SIDE`, `ARM`, `GAP`) | `mods/lcars-frame/main.js` |
-| View toggle, tab pills, panel toggles, window buttons | `mods/lcars-bar/main.js` |
+| Tab pills, window buttons, side toolbar (views, panels, TERM) | `mods/lcars-bar/main.js` |
+| Terminal background button and picker | `mods/lcars-backgrounds/main.js` |
 | Board columns, cards, selection | `mods/lcars-board/main.js` |
 | Pane header (back, status, split/zoom/close) | `mods/lcars-pane/main.js` |
 
@@ -65,10 +66,11 @@ Terminal: background `#000000`, text `#ffcc99`, cursor `#ff9900`. ANSI slots 0�
 | blocked | `NEEDS YOU` | red | pulses |
 | done | `DONE` | gold | shows until the user looks, then becomes idle |
 | idle | `STANDING BY` | violet | |
+| stasis | `IN STASIS` | none (dimmed to 45%) | put to sleep by the user: not blinking, not in the alert counts; see Components |
 | unknown | | grey | |
 
 Shown as: a 14px strip (left edge of crew rows and board cards, rounded on its left side), a tab-pill fill, a header dot,
-a board column slab, and counts in the status arm. The active tab is always orange regardless of status.
+a board column slab, and counts in the status arm. The active tab is always orange regardless of status, with white text.
 Colour is the main carrier today; see Backlog for the redundant glyph/fill cue.
 
 ## 5. Geometry (px at zoom 1)
@@ -85,6 +87,7 @@ Colour is the main carrier today; see Backlog for the redundant glyph/fill cue.
 | Pane frame | radius 10, border 2 (grey; orange focused), gap 8, header 30 with a 2px rule |
 | Board | cards 55% / quick terminal 45% (draggable, mins 160 / 120); column header 36, top-left radius 18; card radius 10, border 2, strip 14 |
 | Side panel | 280 wide (240–900), padding 8 / 12; hidden until toggled |
+| Side toolbar | 48 wide column at the right edge (fixed), padding 8 / 6, gap 6; buttons 36 square, radius 12, 18 icons; separator 22×4 |
 | macOS traffic lights | at (226, 34), in the black under the top arm |
 
 Canon comparison [community, thelcars.com CSS]: a 240px frame has a 160px elbow (outer radius ≈ 0.67 of frame width),
@@ -106,14 +109,23 @@ inner radius larger relative to the outer (26/44 = 0.59). Deliberate: a tall elb
 **Frame.** Top bar (wordmark, machine, stardate, space name), sidebar (SPACES, `+ NEW SPACE`, CREW), bottom bar (MENU, gear,
 counts, clock, ⌘⇧P hint). Right-click opens Herdr's own menus (not LCARS-styled).
 
-**Bar.** `BOARD | TERMINALS` (lit = orange, otherwise grey, violet on hover), a separator, one pill per tab (drag to reorder,
-double-click to rename, right-click menu, ✕ on the active one, `‹ n` / `n ›` to step when many), `FILES` / `CHANGES` toggles
-(lit = orange), window buttons where the OS draws none.
+**Bar.** One pill per tab (drag to reorder, double-click to rename, right-click menu, ✕ on the active one; the selected tab is
+orange with white text). Tabs are fitted by their estimated width and `+` follows the last tab; when they do not all fit, `‹ n` /
+`n ›` step. Window buttons where the OS draws none.
+
+**Side toolbar.** A fixed column at the right edge (`lcars-bar` with `props: {part: "rail"}`): SHIP, BOARD, TERMINALS, a separator,
+FILES, CHANGES, TERM as icon buttons (lit = orange, otherwise grey, violet on hover; the tooltip names the shortcut), and the
+background button (`lcars-backgrounds`) at the bottom. It sends the same `lcars-bar.*` commands as the keys.
+
+**Stasis.** `STASIS` on a pane header and on the ship view terminal strip puts an agent to sleep; the same button reads `WAKE`.
+A sleeper is dimmed, does not blink and leaves the alert counts, a space that is blocked only by sleepers stays calm, and a
+cover (a closed blast door with a docked entry plug, drawn faint behind `STASIS FIELD`) hides its terminal until clicked. A
+message that sets the agent working again wakes it. State: shared `lcars.stasis` (address to time of sleep).
 
 **Panes.** Header: `← BOARD` pill, status dot, program/title in tan caps, status word, short id, then split right, split down, zoom, close.
 The 2px rule under the header is orange when the pane has the keyboard, otherwise the status colour.
 
-**Board.** Shows the cards of the **space selected in the sidebar**; selecting another space switches the board. In board view the
+**Board.** Shows the cards of the **space selected in the sidebar**; selecting another space switches the board. In board view (only there) the
 bar shows `THIS SPACE | ALL SPACES` (lit = orange) and a card count; `ALL SPACES` lists every agent. The choice is the shared value
 `lcars.board.scope` (`"space"` default, or `"all"`). A space with no agents says so and offers `SHOW ALL SPACES`.
 Four columns (BLOCKED, WORKING, DONE, IDLE), each a status-coloured slab with the count at left and the name at right

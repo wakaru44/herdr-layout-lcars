@@ -11,7 +11,7 @@ franchise. "LCARS" is only a style reference for the look; no Star Trek artwork,
 
 ## What you get
 
-- Three views, switched from the bar (or `cmd-shift-s` / `cmd-shift-b` / `cmd-shift-t`):
+- Three views, switched from the side toolbar (or `cmd-shift-s` / `cmd-shift-b` / `cmd-shift-t`):
   - **Ship**: your spaces as sections of a drawn space dock. Drag a space chip onto a section. Status trace panel and a terminal below.
   - **Board**: every agent as a card in BLOCKED / WORKING / DONE / IDLE columns, with a quick terminal underneath.
     Pencil or `rename` names a card (stored as the terminal label `lcars.name`).
@@ -26,6 +26,13 @@ franchise. "LCARS" is only a style reference for the look; no Star Trek artwork,
 - **Quick terminal** (`TERM` in the bar, `cmd-shift-j` or ``ctrl-` ``): one long-lived shell per folder in a window over the work area.
 - **Light and dark** (`cmd-shift-m`, or the sun/moon at the bottom left).
 - Files and Changes side panels (`cmd-shift-f`, `cmd-shift-g`).
+- **Side toolbar**: a fixed icon column at the right edge with the three views, Files, Changes, the quick terminal and the
+  background picker. The top bar keeps the tabs (or THIS SPACE / ALL SPACES, shown on the board only) and the window buttons.
+- **Tabs** are fitted by their estimated width, `+` follows the last tab, the selected tab has white text.
+- **Stasis**: `STASIS` on a pane header or on the ship view's terminal strip puts an agent to sleep. It is dimmed, stops blinking,
+  leaves the alert counts and its terminal is covered by a "stasis field" until you click it (`WAKE`) or a message sets it working again.
+- **Terminal backgrounds** (`lcars-backgrounds`): a picture behind the terminals with its own opacity, from the toolbar's bottom
+  button. No pictures are shipped; you add your own (below).
 
 ## Install
 
@@ -42,7 +49,7 @@ cp fonts/Antonio-*.ttf fonts/LICENSE-antonio-OFL.txt ~/.config/herdr-app/fonts/
 cp -R mods/lcars-* ~/.config/herdr-app/mods/
 ```
 
-Copy, do not symlink: Herdr does not draw images behind symlinks. Then merge `keys.json` into your own (below), run
+Copy, do not symlink: Herdr does not draw images behind symlinks. Then merge `keys.json` into your own (below; the `layout:lcars-live` section is the layout the background picker generates), run
 `herdr-app check ~/.config/herdr-app/mods/lcars-bar` (and the other mods), and switch with the layout command (`layout.switch lcars-bridge`).
 Your own layout stays as it was; `cmd-shift-l` switches back. Install JetBrains Mono for the terminals or change `font` in the layout.
 
@@ -56,6 +63,7 @@ Your own layout stays as it was; `cmd-shift-l` switches back. Install JetBrains 
 | `cmd-shift-f` / `g` | Files / Changes panel |
 | `cmd-shift-m` | light / dark |
 | `cmd-shift-j`, ``ctrl-` `` | quick terminal |
+| `layout:lcars-live` | same keys as `layout:lcars-bridge`, for the generated background layout |
 | `cmd-o` | go to terminal (section `global`) |
 
 ## What it runs (read before installing)
@@ -67,7 +75,16 @@ Nothing uses the network. See `RECIPE.md`, "Watch out", for the full list. In sh
   `hc` (from `PATH`, `~/.local/bin`, `/usr/local/bin`) to start and park the quick terminal.
 - `lcars-board` runs `hc label` to store card names on terminals.
 - `lcars-files` runs `sh`, `git` (status), `powershell` on Windows, and `open` / `code` from its right-click menu; it reads files of the project you browse.
-- `lcars-goto` and `lcars-ship` only read Herdr state.
+- `lcars-backgrounds` reads and writes inside `~/.config/herdr-app` only: `layouts/lcars-live.json` (generated from `lcars-bridge.json`),
+  `layouts/.state/lcars-live.json` (copy of your saved sizes) and `backgrounds/prefs.json`. It never writes the tracked layout.
+- `lcars-goto` and `lcars-ship` only read Herdr state; stasis only sets the shared value `lcars.stasis`.
+
+## Terminal backgrounds (optional)
+
+The picker works with no pictures (it offers "No picture" and names the folder). To add your own, put image files in
+`~/.config/herdr-app/backgrounds/` as real files and list them in `backgrounds/manifest.json`:
+`[{ "id": "sea", "label": "Sea", "file": "sea.jpg", "thumb": "backgrounds/thumbs/sea.png" }]`. Details and how the generated
+`lcars-live` layout works: `mods/lcars-backgrounds/README.md`.
 
 ## Ship art (optional)
 
@@ -82,7 +99,7 @@ registers it. By hand: `mods/lcars-ship/art/README.md`.
 
 [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md): palette, geometry, components, accessibility rules and backlog.
 `python3 -I tools/check-contrast.py` checks the palette. Unit tests: `node mods/lcars-wave/wave.test.mjs`,
-`node mods/lcars-goto/rank.test.mjs`.
+`node mods/lcars-goto/rank.test.mjs`, `node --test mods/lcars-backgrounds/build.test.mjs`.
 
 ## Credits
 

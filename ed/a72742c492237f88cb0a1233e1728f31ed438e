@@ -1,0 +1,33 @@
+mods/lcars-board/main.js
+  s_7c971cf836fce7::t_a39bf7e284f699 9-11,288,312-313
+mods/lcars-frame/main.js
+  s_7c971cf836fce7::t_6c66241df9f91a 11-14,37,131-133,135,175,239,243-244,246,250,258,288
+mods/lcars-goto/main.js
+  s_7c971cf836fce7::t_84545838cc98f7 7,10-12,22
+mods/lcars-pane/main.js
+  s_7c971cf836fce7::t_dfbe76f8656241 3-6,28-78,119-121,129-131,169-173
+mods/lcars-ship/main.js
+  s_7c971cf836fce7::t_7abb9601cc94b2 13-16,59,116,120
+mods/lcars-termhead/main.js
+  s_7c971cf836fce7::t_dfc06ce81f959f 2-56,67-78,80-82
+mods/lcars-wave/main.js
+  s_7c971cf836fce7::t_c991f9237a1e2e 6,9-11,29
+openspec/changes/add-stasis/tasks.md
+  s_7c971cf836fce7::t_a39ef17e154bbf 16-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eda72742c492237f88cb0a1233e1728f31ed438e",
+  "prompts": {},
+  "sessions": {
+    "s_7c971cf836fce7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fec903f1-f77e-489f-94c6-72ee771d788d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Wakaru Himura <wakaru44@gmail.com>"
+    }
+  }
+}

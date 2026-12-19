@@ -326,6 +326,46 @@
               ]
             }
           ]
+        },
+        {
+          "id": "rail",
+          "type": "column",
+          "size": {
+            "px": 48
+          },
+          "min": 48,
+          "max": 48,
+          "padding": [
+            8,
+            6
+          ],
+          "gap": 6,
+          "resizable": false,
+          "children": [
+            {
+              "id": "rail-tools",
+              "type": "block",
+              "content": {
+                "mod": "lcars-bar",
+                "props": {
+                  "part": "rail"
+                }
+              }
+            },
+            {
+              "id": "rail-bg",
+              "type": "block",
+              "size": {
+                "px": 36
+              },
+              "content": {
+                "mod": "lcars-backgrounds",
+                "props": {
+                  "part": "button"
+                }
+              }
+            }
+          ]
         }
       ]
     },

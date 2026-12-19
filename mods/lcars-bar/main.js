@@ -1,9 +1,15 @@
-// lcars-bar: the bar (board | terminals view, workspace tabs, Files / Changes panel toggles, window buttons)
-// painted as LCARS pills. Contracts: shared "lcars.view" + the layout stack "view" move
-// together; panels toggle the layout column "side" and stack "side-body".
+// lcars-bar: the bar painted as LCARS pills. Two layout blocks use it: the top bar (workspace tabs or the board
+// scope, window buttons; it also owns every lcars-bar.* command) and, with props {part: "rail"}, the side toolbar
+// (SHIP, BOARD, TERMINALS, FILES, CHANGES, TERM as icons, which just send those commands). Contracts: shared "lcars.view" +
+// the layout stack "view" move together; panels toggle the layout column "side" and stack "side-body".
 import { View, div, svg } from "gpui-kit";
-import { h_flex } from "gpui-base";
-import { spaces, panes, focused as focusedNow, run, openOverlay, closeOverlay, window, shared, setShared, layout, nextCommand, settings, exec, notify } from "herdr";
+import { h_flex, v_flex } from "gpui-base";
+import { spaces, panes, focused as focusedNow, run, openOverlay, closeOverlay, window, shared, setShared, layout, nextCommand, settings, exec, notify, props, agents, checking } from "herdr";
+
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+// a tab that is only lit because of sleepers shows as a plain tab
+const tabStatus = (c) => { const mine = agents().filter((a) => a.tab === c.id), awake = mine.filter((a) => !asleep(a)); return mine.length && !awake.length ? undefined : c.status === "blocked" && mine.length > awake.length && !awake.some((a) => a.status === "blocked") ? undefined : c.status; };
 
 const DIR = "mods/lcars-bar";
 // dark = classic LCARS on black; light = the same pills on Solarized-light paper (see lcars-frame for the palette notes)
@@ -88,7 +94,11 @@ const pause = (cx, ms) => new Promise((done) => cx.timer.after(ms, done));
 
 export default class LcarsBar extends View {
   init(_props, cx) {
+    if (props()?.part) return; // only the top bar listens: the rail must not answer the keys twice or reset TERM
     this.pressed = null;
+    // each layout saves its own shown view, but the choice (shared) outlives a layout switch: make the stack follow it
+    const chosen = shared("lcars.view");
+    if (chosen && !checking()) setView(chosen, cx); // setView, so the focused agent stays pinned
     setShared("lcars.term.open", false); // windows do not survive a reload or restart, so start closed
     this.termSeen = false; // the quick terminal has held the keyboard since it opened
     // hide the quick terminal once focus leaves it, unless pinned
@@ -155,37 +165,43 @@ export default class LcarsBar extends View {
     } finally { this.busy = false; }
   }
 
+  // the side toolbar: one icon per view or tool, lit orange when it is on
+  rail() {
+    const mac = window()?.platform === "macos", key = (k) => (mac ? `⌘⇧${k}` : `CTRL-SHIFT-${k}`);
+    const root = layout(), side = find(root, "side"), body = find(root, "side-body");
+    const view = ["ship", "board"].includes(shared("lcars.view")) ? shared("lcars.view") : "terminals";
+    const panel = (id) => Boolean(side && !side.hidden && body?.active === id);
+    const button = (id, icon, tip, on, command) => div().id(`rail-${id}`).size(36).flex_none().flex().items_center().justify_center()
+      .rounded(12).cursor_pointer().bg(on ? C.orange : C.gray).hover((s) => s.bg(on ? C.orange : C.violet)).tooltip(tip)
+      .on_click(() => run(`lcars-bar.${command}`))
+      .child(svg(`${DIR}/${icon}.svg`).size(18).text_color(C.ink));
+    return v_flex().id("rail").size_full().items_center().gap(6).bg(C.ground)
+      .child(button("ship", "ship", `Ship  ${key("S")}`, view === "ship", "view:ship"))
+      .child(button("board", "board", `Board  ${key("B")}`, view === "board", "view:board"))
+      .child(button("terminals", "terminals", `Terminals  ${key("T")}`, view === "terminals", "view:terminals"))
+      .child(div().id("rail-sep").w(22).h(4).flex_none().rounded(2).bg(C.gray))
+      .child(button("files", "files", `Files  ${key("F")}`, panel("files"), "panel:files"))
+      .child(button("changes", "changes", `Changes  ${key("G")}`, panel("changes"), "panel:changes"))
+      .child(button("term", "term", `Quick terminal  ${key("J")}`, shared("lcars.term.open") === true, "term"));
+  }
+
   render() {
     pal();
+    if (props()?.part === "rail") return this.rail();
     const w = window();
-    const mac = w?.platform === "macos";
-    const root = layout(), side = find(root, "side"), body = find(root, "side-body");
     const view = ["ship", "board"].includes(shared("lcars.view")) ? shared("lcars.view") : "terminals";
     const space = spaces().find((p) => p.active);
     const shown = space?.tabs ?? [];
     const stop = (_e, cx) => cx.stop_propagation();
     const pill = (id) => div().id(id).h_full().flex_none().flex().items_center().rounded(15).text_color(C.ink).font_weight(700).cursor_pointer();
 
-    // ship | board | terminals: the lit one is orange, the other grey (violet on hover)
-    const keys = mac ? { ship: "⌘⇧S", board: "⌘⇧B", terminals: "⌘⇧T" } : { ship: "CTRL-SHIFT-S", board: "CTRL-SHIFT-B", terminals: "CTRL-SHIFT-T" };
-    const showHint = shown.length <= 3 && !(side && !side.hidden); // no width API: drop hints when tabs compete for room
-    const segment = (id) => {
-      const on = view === id;
-      return pill(`view-${id}`).px(14).gap(8).text_size(14).bg(on ? C.orange : C.gray)
-        .hover((s) => s.bg(on ? C.orange : C.violet))
-        .on_mouse_down("left", stop).on_click((_e, cx) => setView(id, cx))
-        .child(up(id))
-        .when(showHint, (el) => el.child(div().text_size(10).child(keys[id])));
-    };
-    const control = h_flex().id("view-control").h_full().flex_none().gap(4).child(segment("ship")).child(segment("board")).child(segment("terminals"));
-
     // workspace tabs: a pill coloured by what the agent in it is doing; the active one is always orange
     const item = (c, i) => {
       const program = panes().find((p) => p.tab === c.id && p.program?.agent)?.program ?? panes().find((p) => p.tab === c.id)?.program;
       const name = /^tb\d+$/.test(c.name) ? program?.name ?? "terminal" : c.name;
-      return pill(`tab-${c.id}`).px(14).gap(8).text_size(14).bg(c.active ? C.orange : STATUS[c.status] ?? C.tan)
+      return pill(`tab-${c.id}`).px(14).gap(8).text_size(14).text_color(c.active ? "#ffffff" : C.ink).bg(c.active ? C.orange : STATUS[tabStatus(c)] ?? C.tan)
         .hover((s) => s.opacity(0.85))
-        .when(c.status === "blocked" && !c.active, (el) => el.loop("opacity", { from: 0.5, to: 1, period: 800 }))
+        .when(tabStatus(c) === "blocked" && !c.active, (el) => el.loop("opacity", { from: 0.5, to: 1, period: 800 }))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => {
           const from = this.pressed; this.pressed = null;
@@ -195,15 +211,25 @@ export default class LcarsBar extends View {
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .child(div().max_w(140).truncate().child(`${two(i + 1)} ${up(c.zoomed ? `${name} z` : name)}`))
         .when(c.active, (el) => el.child(div().id(`close-${c.id}`).on_mouse_down("left", stop)
-          .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg(`${DIR}/close.svg`).size(12).text_color(C.ink))));
+          .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); }).child(svg(`${DIR}/close.svg`).size(12).text_color("#ffffff"))));
     };
-    // No width API: show at most MAX pills around the active tab; the rest sit behind "‹ n" / "n ›"
-    // pills that step to the previous / next tab, so the active tab is always visible.
-    const sideOpen = Boolean(side && !side.hidden);
-    const MAX = sideOpen ? 4 : 6;
+    // Fit pills by their own estimated width (no text measuring API), measured off screenshots: condensed caps 5.9px a letter,
+    // label cut at 140, 28px padding, 6px gap, +20 for the active tab's close cross. Everything that fits shows; else grow
+    // outwards from the active tab and keep room for the "‹ n" / "n ›" pills. 44 = the + pill, 110 = window buttons.
+    const wide = (c) => Math.min(140, 5.9 * (`00 ${c.name}`.length + (c.zoomed ? 2 : 0))) + 34 + (c.active ? 20 : 0);
     const ai = Math.max(0, shown.findIndex((c) => c.active));
-    const start = Math.min(Math.max(0, ai - Math.floor(MAX / 2)), Math.max(0, shown.length - MAX));
-    const visible = shown.slice(start, start + MAX);
+    const avail = (this.barW ?? 1400) - 44 - (w?.buttons ? 110 : 0);
+    let start = 0, end = shown.length;
+    if (shown.reduce((n, c) => n + wide(c), 0) > avail) {
+      start = ai; end = ai + 1;
+      let room = avail - 92 - wide(shown[ai]);
+      for (;;) {
+        if (end < shown.length && wide(shown[end]) <= room) room -= wide(shown[end++]);
+        else if (start > 0 && wide(shown[start - 1]) <= room) room -= wide(shown[--start]);
+        else break;
+      }
+    }
+    const visible = shown.slice(start, end);
     const more = (id, label, action) => pill(id).px(12).text_size(13).bg(C.gray).hover((s) => s.bg(C.violet))
       .on_mouse_down("left", stop).on_click(action).child(label);
     // board scope: the board follows the selected space; ALL SPACES shows every card (read by lcars-board)
@@ -218,22 +244,18 @@ export default class LcarsBar extends View {
     const middle = view === "terminals"
       ? h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(6).overflow_x_scrollbar()
           .when(start > 0, (el) => el.child(more("tabs-before", `‹ ${start}`, () => run("tab.prev"))))
-          .children(visible.map((c, k) => item(c, start + k)))
-          .when(start + MAX < shown.length, (el) => el.child(more("tabs-after", `${shown.length - start - MAX} ›`, () => run("tab.next"))))
+          // the scroll wrapper always takes the whole row, so use it only when tabs are hidden: else "+" follows the last tab
+          .child((visible.length < shown.length
+            ? h_flex().id("tab-scroll").flex_1().min_w(0).h_full().items_center().gap(6).overflow_x_scrollbar()
+            : h_flex().id("tab-fit").min_w(0).h_full().items_center().gap(6))
+            .children(visible.map((c, k) => item(c, start + k))))
+          .when(end < shown.length, (el) => el.child(more("tabs-after", `${shown.length - end} ›`, () => run("tab.next"))))
           .child(pill("tab-new").px(14).text_size(22).bg(C.gray).hover((s) => s.bg(C.violet))
             .on_mouse_down("left", stop).on_click(() => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })).child("+"))
       : h_flex().flex_1().min_w(0).h_full().items_center().gap(6)
-          .child(scopeButton("space", "THIS SPACE")).child(scopeButton("all", "ALL SPACES"))
-          .child(div().pl(6).text_size(13).font_weight(700).text_color(T.tan).child(`${two(cards)} CARDS`));
-
-    // panel toggles: lit = orange
-    const panelButton = (id, icon) => {
-      const on = side && !side.hidden && body?.active === id;
-      return pill(`panel-${id}`).px(12).gap(6).text_size(13).bg(on ? C.orange : C.gray)
-        .hover((s) => s.bg(on ? C.orange : C.violet))
-        .on_mouse_down("left", stop).on_click(() => togglePanel(id))
-        .child(svg(`${DIR}/${icon}`).size(14).text_color(C.ink)).child(up(id));
-    };
+          // only the board reads the scope: the ship view has nothing to filter
+          .when(view === "board", (el) => el.child(scopeButton("space", "THIS SPACE")).child(scopeButton("all", "ALL SPACES"))
+            .child(div().pl(6).text_size(13).font_weight(700).text_color(T.tan).child(`${two(cards)} CARDS`)));
 
     const win = w?.platform === "windows";
     const button = (id, label, action) => pill(id).w(30).justify_center().text_size(16).bg(C.gray).hover((s) => s.bg(C.violet))
@@ -241,14 +263,22 @@ export default class LcarsBar extends View {
     return h_flex().id("bar").size_full().min_w(0).gap(8).items_center().bg(C.ground)
       .on_size_change((size) => { this.barW = size.width; })
       .on_mouse_up("left", () => { this.pressed = null; })
-      .on_scroll_wheel((e) => { if (view === "terminals" && Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
-      .child(control)
-      .child(div().id("bar-sep").w(4).h(22).flex_none().rounded(2).bg(C.gray)) // views | tabs
+      .on_scroll_wheel((e) => {
+        // wheel over the bar steps tabs, but STOPS at the first and last tab (tab.next/prev would wrap around, which is
+        // confusing with Herdr's autofocus). A trackpad gesture keeps firing (and bounces back) after the fingers lift, so
+        // a gesture is locked to its first direction until the wheel has been quiet for 300 ms: no back-and-forth flicker.
+        if (view !== "terminals" || Math.abs(e.delta.y) < 1) return;
+        const now = Date.now(), back = e.delta.y > 0;
+        const quiet = now - (this.lastWheelAny ?? 0) > 300;
+        this.lastWheelAny = now;
+        if (quiet) this.wheelDir = back; // a new gesture picks its direction
+        if (back !== this.wheelDir) return; // bounce-back inside the same gesture: ignore
+        if (back ? ai <= 0 : ai >= shown.length - 1) return; // at an end: stay there
+        if (now - (this.lastWheel ?? 0) < 200) return;
+        this.lastWheel = now;
+        run(back ? "tab.prev" : "tab.next");
+      })
       .child(middle)
-      .child(panelButton("files", "files.svg"))
-      .child(panelButton("changes", "changes.svg"))
-      .child(pill("term").px(12).text_size(13).bg(shared("lcars.term.open") === true ? C.orange : C.gray).hover((s) => s.bg(shared("lcars.term.open") === true ? C.orange : C.violet))
-        .on_mouse_down("left", stop).on_click((_e, cx) => this.toggleTerm(cx)).child("TERM"))
       .when(w?.buttons, (el) => el.child(button("minimize", win ? svg(`${DIR}/win-min.svg`).size(16).text_color(C.ink) : "−", () => run("window.minimize")))
         .child(button("maximize", win ? svg(`${DIR}/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16).text_color(C.ink) : "□", () => run("window.maximize")))
         .child(button("close-window", win ? svg(`${DIR}/win-close.svg`).size(16).text_color(C.ink) : svg(`${DIR}/close.svg`).size(13).text_color(C.ink), () => run("window.close"))));

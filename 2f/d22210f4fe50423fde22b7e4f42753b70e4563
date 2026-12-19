@@ -1,0 +1,25 @@
+CHANGELOG.md
+  s_7c971cf836fce7::t_229c8431883bce 3-14
+DESIGN-SYSTEM.md
+  s_7c971cf836fce7::t_5959ef22d57d96 25-26,69,73,90,112-123,128
+README.md
+  s_7c971cf836fce7::t_d0554fa9934931 14,29-35,52,66,78-87,102
+THIRD-PARTY.md
+  s_7c971cf836fce7::t_930f0451c81e88 40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2fd22210f4fe50423fde22b7e4f42753b70e4563",
+  "prompts": {},
+  "sessions": {
+    "s_7c971cf836fce7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fec903f1-f77e-489f-94c6-72ee771d788d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Wakaru Himura <wakaru44@gmail.com>"
+    }
+  }
+}

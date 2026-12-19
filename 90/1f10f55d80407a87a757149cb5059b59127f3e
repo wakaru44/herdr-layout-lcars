@@ -1,0 +1,31 @@
+layouts/lcars-bridge.json
+  s_7c971cf836fce7::t_efc4deac7a18d3 329-368
+mods/lcars-bar/board.svg
+  s_7c971cf836fce7::t_5d5295c9a75708 1-3
+mods/lcars-bar/main.js
+  s_7c971cf836fce7::t_d4d732a98dc108 1-4,6-12,97,99-101,168-187,190,202,204,214,216-219,221-232,247-252,256-258,266-280
+mods/lcars-bar/ship.svg
+  s_7c971cf836fce7::t_f44e75f4d19e07 1-3
+mods/lcars-bar/term.svg
+  s_7c971cf836fce7::t_0579ed3502487c 1-3
+mods/lcars-bar/terminals.svg
+  s_7c971cf836fce7::t_5b732c01c7f2fd 1-3
+openspec/changes/add-toolbar-side-panel/tasks.md
+  s_7c971cf836fce7::t_20532aa87bed26 5-7,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "901f10f55d80407a87a757149cb5059b59127f3e",
+  "prompts": {},
+  "sessions": {
+    "s_7c971cf836fce7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fec903f1-f77e-489f-94c6-72ee771d788d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Wakaru Himura <wakaru44@gmail.com>"
+    }
+  }
+}

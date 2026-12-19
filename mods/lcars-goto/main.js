@@ -4,9 +4,12 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { agents, panes, spaces, terminals, run, settings, props, closeOverlay } from "herdr";
+import { agents, panes, spaces, terminals, run, settings, props, closeOverlay, shared } from "herdr";
 import { gotoSort } from "./rank.js";
 
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+const roster = () => agents().map((a) => (asleep(a) ? { ...a, status: "stasis" } : a));
 const DARK = { ground: "#000000", orange: "#ff9900", tan: "#ffcc99", dim: "#997755", lilac: "#cc99cc", hover: "#1a1410", ink: "#000000",
   status: { blocked: "#ff5544", working: "#99ccff", done: "#ffcc66", idle: "#9999ff" } };
 const LIGHT = { ground: "#fdf6e3", orange: "#ff9900", tan: "#586e75", dim: "#8c8ca8", lilac: "#c08fc0", hover: "#f0e6cc", ink: "#000000",
@@ -16,7 +19,7 @@ const ROW = 32, MAXH = 440;
 const tail = (p) => (p ?? "").split("/").filter(Boolean).slice(-2).join("/");
 
 function build() {
-  const ags = new Map(agents().map((a) => [a.address, a]));
+  const ags = new Map(roster().map((a) => [a.address, a]));
   const ps = panes();
   const sp = spaces();
   return terminals().filter((t) => t.state === "live").map((t) => {

@@ -13,5 +13,5 @@
 - [ ] 2.6 Restart the app and record what happens to sleepers
 
 ## 3. Publish
-- [ ] 3.1 Copy the built mods into this repository
-- [ ] 3.2 Document stasis and its known limits for users
+- [x] 3.1 Copy the built mods into this repository
+- [x] 3.2 Document stasis and its known limits for users

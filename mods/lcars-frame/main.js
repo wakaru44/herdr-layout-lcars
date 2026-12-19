@@ -8,6 +8,10 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces, agents, panes, machines, run, props, setAgentOrder, window, openOverlay, closeOverlay, settings, shared, setShared } from "herdr";
 
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+const roster = () => agents().map((a) => (asleep(a) ? { ...a, status: "stasis" } : a));
+
 // Two palettes: dark is the classic LCARS on black; light puts the same slabs on Solarized-light paper.
 // C = flat fills (black ink on top), T = the same hues darkened to read as text on the ground, I = status text.
 const DARK = {
@@ -30,7 +34,7 @@ function pal() {
   STATUS_T = { working: T.blue, blocked: T.red, done: T.gold, idle: T.violet };
 }
 pal();
-const WORD = { working: "WORKING", blocked: "NEEDS YOU", done: "DONE", idle: "STANDING BY" };
+const WORD = { working: "WORKING", blocked: "NEEDS YOU", done: "DONE", idle: "STANDING BY", stasis: "IN STASIS" };
 const CREAM = "#fdf6e3"; // Solarized base3: the hover ink on the bottom elbow
 const SIDE = 210; // the sidebar's width, which the elbows match
 const ARM = 20; // the thickness of the horizontal arms
@@ -124,8 +128,11 @@ export default class LcarsFrame extends View {
     this.alerts = { blocked: { n: 0, pulse: false, tok: 0 }, done: { n: 0, pulse: false, tok: 0 } };
     cx.timer.every(1000, (cx) => {
       let changed = false;
+      // forget the sleepers that a message has woken, so they stay awake once they finish
+      const all = shared("lcars.stasis") ?? {}, woken = agents().filter((a) => all[a.address] != null && !asleep(a));
+      if (woken.length) setShared("lcars.stasis", Object.fromEntries(Object.entries(all).filter(([k]) => !woken.some((a) => a.address === k))));
       for (const [status, s] of Object.entries(this.alerts)) {
-        const next = step(s, agents().filter((a) => a.status === status).length);
+        const next = step(s, roster().filter((a) => a.status === status).length);
         if (next.n !== s.n || next.pulse !== s.pulse) changed = true;
         s.n = next.n; s.pulse = next.pulse;
         if (next.start) {
@@ -165,7 +172,7 @@ export default class LcarsFrame extends View {
   top() {
     const space = spaces().find((s) => s.active);
     // the wordmark sits in the elbow's upper right; the shown space's machine at the bottom right
-    const red = agents().filter((a) => a.status === "blocked").length, hot = this.alerts.blocked.pulse;
+    const red = roster().filter((a) => a.status === "blocked").length, hot = this.alerts.blocked.pulse;
     const frame = red ? ALERT : C.orange; // the frame shifts toward red while anyone needs you
     const elbow = div().w(SIDE).h_full().flex_none().bg(frame).rounded_tl(44)
       .flex().flex_col().items_end().justify_between().px(10).pt(6).pb(4).text_color(C.ink)
@@ -229,16 +236,18 @@ export default class LcarsFrame extends View {
   side() {
     const list = spaces();
     const mode = MODES.has(shared("lcars.crew.sort")) ? shared("lcars.crew.sort") : "natural";
-    const all = sortCrew(agents(), mode);
+    const all = sortCrew(roster(), mode);
     const text = String(shared(FILTER_KEY) ?? "");
     const crew = all.filter((a) => crewMatches(text, crewRow(a)));
     setAgentOrder(crew.map((a) => a.address)); // agent.next / agent.prev follow what the list shows
+    // a space that is only blocked because of a sleeper stays calm
+    const alarm = (s) => { const mine = roster().filter((a) => a.space === s.id); return s.status === "blocked" && !(mine.some((a) => a.status === "stasis") && !mine.some((a) => a.status === "blocked")); };
     const space = (s, i) => {
-      const color = s.active ? C.orange : s.status === "blocked" ? C.red : SPACE_COLORS[i % SPACE_COLORS.length];
+      const color = s.active ? C.orange : alarm(s) ? C.red : SPACE_COLORS[i % SPACE_COLORS.length];
       return h_flex().id(`space-${s.id}`).w_full().h(40).flex_none().bg(color).items_end().justify_between().px(10).pb(2)
         .text_color(s.active ? "#ffffff" : C.ink).font_weight(700).cursor_pointer() // the selected space reads white
         .hover((st) => st.opacity(0.85))
-        .when(s.status === "blocked" && !s.active, (el) => el.loop("opacity", { from: 0.55, to: 1, period: 900 }))
+        .when(alarm(s) && !s.active, (el) => el.loop("opacity", { from: 0.55, to: 1, period: 900 }))
         .on_click(() => run("space.select", { id: s.id }))
         .on_mouse_down("right", onRight(() => menu("space", { id: s.id })))
         .child(div().text_size(12).child(`${two(s.index)}${s.machine ? "-" + up(s.machine) : ""}`))
@@ -246,6 +255,7 @@ export default class LcarsFrame extends View {
     };
     const member = (a) => h_flex().id(`agent-${a.address}`).w_full().h(40).flex_none().gap(6).items_center()
       .cursor_pointer().hover((st) => st.opacity(0.85))
+      .when(a.status === "stasis", (el) => el.opacity(0.45))
       .on_click(() => run("agent.focus", { terminal: a.address }))
       .on_mouse_down("right", onRight(() => menu("pane", { pane: a.pane, terminal: a.address })))
       .child(div().w(14).h_full().bg(STATUS[a.status] ?? C.gray).rounded_l(15)
@@ -275,7 +285,7 @@ export default class LcarsFrame extends View {
   }
 
   bottom() {
-    const crew = agents();
+    const crew = roster();
     const count = (s) => crew.filter((a) => a.status === s).length;
     const done = crew.filter((a) => a.status === "done");
     const tabAt = new Map(spaces().flatMap((s) => s.tabs.map((x) => [x.id, x.changed_at])));

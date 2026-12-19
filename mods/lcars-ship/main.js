@@ -10,6 +10,10 @@ import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, panes, spaces, theme, setShared, shared, settings, run } from "herdr";
 
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+const roster = () => agents().map((a) => (asleep(a) ? { ...a, status: "stasis" } : a));
+
 const DARK = { ground: "#000000", ink: "#000000", orange: "#ff9900", tan: "#ffcc99", gray: "#666688", lilac: "#cc99cc", tt: "#ffcc99",
   status: { blocked: "#ff5544", working: "#99ccff", done: "#ffcc66", idle: "#9999ff" } };
 const LIGHTP = { ground: "#fdf6e3", ink: "#000000", orange: "#ff9900", tan: "#e6b98a", gray: "#8c8ca8", lilac: "#c08fc0", tt: "#586e75",
@@ -52,7 +56,7 @@ function placePills(art, bw, bh) {
   }
   return out;
 }
-const WORD = { working: "WORKING", blocked: "NEEDS YOU", done: "DONE", idle: "STANDING BY" };
+const WORD = { working: "WORKING", blocked: "NEEDS YOU", done: "DONE", idle: "STANDING BY", stasis: "IN STASIS" };
 const FOREMAN = /^\W*foreman/i; // the tab name starts with foreman (people write a star before it)
 const CREW_RANK = { blocked: 0, working: 1, done: 2, idle: 3 };
 const glyph = (a) => FOREMAN.test(a.tab_name) ? "lead" : a.program?.key === "claude" ? "person" : a.program?.key === "codex" ? "diamond" : "other";
@@ -109,11 +113,11 @@ export default class Ship extends View {
     P = settings()?.dark === false ? LIGHTP : DARK;
     const t = theme();
     const spaceList = spaces();
-    const ag = new Map(agents().map((a) => [a.pane, a]));
+    const ag = new Map(roster().map((a) => [a.pane, a]));
     const byTab = panes().filter((p) => p.terminal).map((p) => ({ tab: p.tab, status: ag.get(p.pane)?.status ?? p.status ?? "idle" }));
     const assign = shared("lcars.ship.assign") ?? {};
     const save = (next) => setShared("lcars.ship.assign", next);
-    const crewOf = (sp) => agents().filter((a) => a.space === sp.id);
+    const crewOf = (sp) => roster().filter((a) => a.space === sp.id);
     const artKey = ART_KEYS.includes(shared("lcars.ship.art")) ? shared("lcars.ship.art") : "plain";
     const pick = (id) => { this.sel = this.sel === id ? null : id; };
     const assignTo = (id, zone) => { const n = { ...assign }; if (zone) n[id] = zone; else delete n[id]; save(n); };

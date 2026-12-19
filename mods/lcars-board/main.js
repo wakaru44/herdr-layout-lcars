@@ -6,6 +6,9 @@ import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { agents, panes, spaces, run, theme, setShared, openOverlay, closeOverlay, props, hc, terminals, notify, shared, focused as focusedNow, settings } from "herdr";
 
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+const roster = () => agents().map((a) => (asleep(a) ? { ...a, status: "stasis" } : a));
 const COLUMNS = ["blocked", "working", "done", "idle"];
 const MONO = "JetBrains Mono";
 const MENU = [
@@ -282,7 +285,7 @@ export default class Board extends View {
     const t = theme();
     if (props()?.menu) return this.menu(t);
     if (props()?.rename) return this.renameDialog();
-    const ag = new Map(agents().map((a) => [a.pane, a]));
+    const ag = new Map(roster().map((a) => [a.pane, a]));
     const rec = new Map(terminals().map((x) => [x.address, x]));
     const list = panes().filter((p) => p.terminal).map((p) => {
       const a = ag.get(p.pane);
@@ -306,8 +309,8 @@ export default class Board extends View {
     this.used = 0;
     const owner = new Map(spaces().flatMap((s) => s.tabs.map((x) => [x.id, { s, x }])));
     const known = (a) => COLUMNS.includes(a.status);
-    const names = visible.some((a) => !known(a)) ? [...COLUMNS, "unknown"] : COLUMNS;
-    const cols = names.map((n) => this.column(t, n, visible.filter((a) => (known(a) ? a.status : "unknown") === n).map((a) => {
+    const names = visible.some((a) => !known(a) && a.status !== "stasis") ? [...COLUMNS, "unknown"] : COLUMNS;
+    const cols = names.map((n) => this.column(t, n, visible.filter((a) => (a.status === "stasis" ? "idle" : known(a) ? a.status : "unknown") === n).map((a) => {
       const o = owner.get(a.tab);
       return this.card(t, { ...a, space_name: o?.s.name ?? "" }, o?.x, o?.s.machine);
     })));

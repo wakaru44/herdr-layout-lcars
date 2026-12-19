@@ -3,9 +3,12 @@
 // while this panel is mounted (history starts when it first mounts; lost on reload). Colour = status only.
 import { View, div, PathBuilder } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { agents, settings } from "herdr";
+import { agents, settings, shared } from "herdr";
 import { CAP, EVERY_MS, sample, push, niceMax, ticks, xPct, yPct, steps, blockedRises } from "./wave.js";
 
+// STASIS: agents the user put to sleep (shared "lcars.stasis": address -> when). A message that sets one working again wakes it.
+const asleep = (a) => { const at = shared("lcars.stasis")?.[a?.address]; return at != null && !(a.status === "working" && a.since > at); };
+const roster = () => agents().map((a) => (asleep(a) ? { ...a, status: "stasis" } : a));
 // light: the fill hues are too pale as 2 px strokes on cream, so lines use the darker text hues
 const DARK = { ground: "#000000", ink: "#ffcc99", dim: "#8888aa", grid: "#666688", working: "#99ccff", done: "#ffcc66", blocked: "#ff5544" };
 const LIGHT = { ground: "#fdf6e3", ink: "#586e75", dim: "#586e75", grid: "#8c8ca8", working: "#1d62a3", done: "#7d5c00", blocked: "#b8231a" };
@@ -23,7 +26,7 @@ function trace(buf, key, max, color, width) {
 export default class LcarsWave extends View {
   init(_props, cx) {
     this.buf = [];
-    const tick = (cx) => { push(this.buf, sample(agents())); cx.notify(); };
+    const tick = (cx) => { push(this.buf, sample(roster())); cx.notify(); };
     tick(cx);
     cx.timer.every(EVERY_MS, tick);
   }

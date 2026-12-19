@@ -1,0 +1,46 @@
+openspec/changes/add-toolbar-side-panel/proposal.md
+  s_7c971cf836fce7::t_59229771a886fb 1-24
+openspec/changes/add-ship-terminal-resize/tasks.md
+  s_7c971cf836fce7::t_415cc06a345152 1-12
+openspec/changes/add-stasis/specs/stasis/spec.md
+  s_7c971cf836fce7::t_7045b03dcc8999 1-59
+openspec/changes/add-stasis/tasks.md
+  s_7c971cf836fce7::t_74f5be2155b5e4 1-17
+openspec/changes/add-terminal-backgrounds/proposal.md
+  s_7c971cf836fce7::t_2a075b2c81a835 1-34
+openspec/incoming/backlog.md
+  s_7c971cf836fce7::t_da308e947b2574 6
+  s_7c971cf836fce7::t_7d9d177db00715 1-5,7-29
+openspec/project.md
+  s_7c971cf836fce7::t_969375a433c026 1-9
+openspec/changes/add-terminal-backgrounds/specs/terminal-backgrounds/spec.md
+  s_7c971cf836fce7::t_ae0930160a4f07 1-46
+openspec/changes/add-toolbar-side-panel/tasks.md
+  s_7c971cf836fce7::t_6ebce93bf770db 1-13
+openspec/changes/add-ship-terminal-resize/proposal.md
+  s_7c971cf836fce7::t_19ca258a845d16 1-26
+openspec/changes/add-terminal-backgrounds/tasks.md
+  s_7c971cf836fce7::t_460c2323ad89e0 1-14
+openspec/changes/add-ship-terminal-resize/specs/ship-terminal-resize/spec.md
+  s_7c971cf836fce7::t_0f484e71fdb63d 1-26
+openspec/changes/add-toolbar-side-panel/specs/toolbar-panel/spec.md
+  s_7c971cf836fce7::t_cd9f0adf90fc77 1-30
+openspec/changes/add-stasis/proposal.md
+  s_7c971cf836fce7::t_53c7804ed730dd 1-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7f073b0cee8350b42ce3176697b5c1b84095f0c6",
+  "prompts": {},
+  "sessions": {
+    "s_7c971cf836fce7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fec903f1-f77e-489f-94c6-72ee771d788d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Wakaru Himura <wakaru44@gmail.com>"
+    }
+  }
+}

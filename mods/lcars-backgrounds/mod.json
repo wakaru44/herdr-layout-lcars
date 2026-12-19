@@ -1,0 +1,6 @@
+{
+  "place": "none",
+  "title": "Terminal background",
+  "overlay": { "width": 380, "height": 560 },
+  "palette": [{ "title": "Terminal background", "command": "mod.open", "args": { "name": "lcars-backgrounds" }, "words": "wallpaper opacity image picture" }]
+}
